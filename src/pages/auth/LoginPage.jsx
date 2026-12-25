@@ -1,16 +1,25 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   Shield,
   UserCheck,
   GraduationCap,
+  Briefcase,
   ArrowLeft,
   Lock,
   Mail,
   ArrowRight,
   Eye,
-  EyeOff
+  EyeOff,
+  AlertCircle,
+  CheckCircle2,
+  X
 } from 'lucide-react';
 import trackademyLogo from '../../assets/landingAssets/trackademy.svg';
+import {
+  authenticateFaculty,
+  requestFacultyPasswordReset,
+  resetFacultyPassword
+} from '../../data/facultyStore';
 
 const PORTAL_ROLES = {
   student: {
@@ -33,6 +42,16 @@ const PORTAL_ROLES = {
     inactiveTabClass: 'text-slate-600 hover:text-slate-900 hover:bg-slate-100',
     inputFocusClass: 'focus:border-purple-600 focus:ring-purple-600/20'
   },
+  faculty: {
+    email: 'FAC2021001',
+    password: 'faculty123',
+    name: 'Faculty',
+    color: 'indigo',
+    btnClass: 'bg-[#7656f4] hover:bg-[#6242e2] text-white shadow-purple-600/25',
+    activeTabClass: 'bg-[#7656f4] text-white shadow-md shadow-purple-600/20',
+    inactiveTabClass: 'text-slate-600 hover:text-slate-900 hover:bg-slate-100',
+    inputFocusClass: 'focus:border-[#7656f4] focus:ring-[#7656f4]/20'
+  },
   admin: {
     email: 'john.doe@trackademy.edu',
     password: 'adminpassword123',
@@ -52,34 +71,93 @@ export default function LoginPage({ initialRole = 'student', onLoginSuccess, onB
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  // Forgot Password state for Faculty
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetIdentifier, setResetIdentifier] = useState('');
+  const [resetCodeSent, setResetCodeSent] = useState('');
+  const [resetCodeInput, setResetCodeInput] = useState('');
+  const [resetNewPass, setResetNewPass] = useState('');
+  const [resetStatus, setResetStatus] = useState(null);
 
   const currentConfig = PORTAL_ROLES[role] || PORTAL_ROLES.student;
 
-  // Sync role if initialRole changes
-  useEffect(() => {
-    if (initialRole && PORTAL_ROLES[initialRole]) {
-      setRole(initialRole);
-      setEmail(PORTAL_ROLES[initialRole].email);
-      setPassword(PORTAL_ROLES[initialRole].password);
-    }
-  }, [initialRole]);
+  const [prevInitialRole, setPrevInitialRole] = useState(initialRole);
+  if (initialRole !== prevInitialRole && PORTAL_ROLES[initialRole]) {
+    setPrevInitialRole(initialRole);
+    setRole(initialRole);
+    setEmail(PORTAL_ROLES[initialRole].email);
+    setPassword(PORTAL_ROLES[initialRole].password);
+    setAuthError('');
+  }
 
   // Handle role switch & update dummy credentials
   const handleRoleChange = (newRole) => {
     setRole(newRole);
     setEmail(PORTAL_ROLES[newRole].email);
     setPassword(PORTAL_ROLES[newRole].password);
+    setAuthError('');
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setAuthError('');
     setIsLoading(true);
     setTimeout(() => {
+      if (role === 'faculty') {
+        const res = authenticateFaculty(email, password);
+        setIsLoading(false);
+        if (!res.ok) {
+          setAuthError(res.error);
+          return;
+        }
+        if (onLoginSuccess) {
+          onLoginSuccess('faculty', res.faculty);
+        }
+        return;
+      }
+
       setIsLoading(false);
       if (onLoginSuccess) {
         onLoginSuccess(role);
       }
-    }, 350);
+    }, 300);
+  };
+
+  const handleRequestReset = (e) => {
+    e.preventDefault();
+    const res = requestFacultyPasswordReset(resetIdentifier);
+    if (!res.ok) {
+      setResetStatus({ type: 'error', msg: res.error });
+      return;
+    }
+    setResetCodeSent(res.verificationCode);
+    setResetStatus({
+      type: 'info',
+      msg: `Verification code generated for ${res.facultyId} (${res.email}): ${res.verificationCode}`,
+    });
+  };
+
+  const handleCompleteReset = (e) => {
+    e.preventDefault();
+    const res = resetFacultyPassword(resetIdentifier, resetCodeInput, resetNewPass);
+    if (!res.ok) {
+      setResetStatus({ type: 'error', msg: res.error });
+      return;
+    }
+    setResetStatus({
+      type: 'success',
+      msg: 'Password reset successfully! You can now sign in with your new password.',
+    });
+    setPassword(resetNewPass);
+    setTimeout(() => {
+      setForgotOpen(false);
+      setResetCodeSent('');
+      setResetCodeInput('');
+      setResetNewPass('');
+      setResetStatus(null);
+    }, 1500);
   };
 
   return (
@@ -138,12 +216,12 @@ export default function LoginPage({ initialRole = 'student', onLoginSuccess, onB
             </p>
           </div>
 
-          {/* Role Selection Buttons (Student first & default, Mentor, Admin) */}
-          <div className="grid grid-cols-3 gap-1.5 sm:gap-2 bg-slate-100 p-1.5 rounded-2xl mb-5 border border-slate-200/70">
+          {/* Role Selection Buttons (Student, Mentor, Faculty, Admin) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 bg-slate-100 p-1.5 rounded-2xl mb-5 border border-slate-200/70">
             <button
               type="button"
               onClick={() => handleRoleChange('student')}
-              className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+              className={`flex items-center justify-center gap-1.5 py-2 sm:py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
                 role === 'student'
                   ? PORTAL_ROLES.student.activeTabClass
                   : PORTAL_ROLES.student.inactiveTabClass
@@ -156,7 +234,7 @@ export default function LoginPage({ initialRole = 'student', onLoginSuccess, onB
             <button
               type="button"
               onClick={() => handleRoleChange('mentor')}
-              className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+              className={`flex items-center justify-center gap-1.5 py-2 sm:py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
                 role === 'mentor'
                   ? PORTAL_ROLES.mentor.activeTabClass
                   : PORTAL_ROLES.mentor.inactiveTabClass
@@ -168,8 +246,21 @@ export default function LoginPage({ initialRole = 'student', onLoginSuccess, onB
 
             <button
               type="button"
+              onClick={() => handleRoleChange('faculty')}
+              className={`flex items-center justify-center gap-1.5 py-2 sm:py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                role === 'faculty'
+                  ? PORTAL_ROLES.faculty.activeTabClass
+                  : PORTAL_ROLES.faculty.inactiveTabClass
+              }`}
+            >
+              <Briefcase size={15} className="flex-shrink-0" />
+              <span>Faculty</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => handleRoleChange('admin')}
-              className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+              className={`flex items-center justify-center gap-1.5 py-2 sm:py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
                 role === 'admin'
                   ? PORTAL_ROLES.admin.activeTabClass
                   : PORTAL_ROLES.admin.inactiveTabClass
@@ -180,20 +271,27 @@ export default function LoginPage({ initialRole = 'student', onLoginSuccess, onB
             </button>
           </div>
 
+          {authError && (
+            <div className="mb-3.5 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle size={15} className="shrink-0" />
+              <span>{authError}</span>
+            </div>
+          )}
+
           {/* Authentication Form */}
           <form onSubmit={handleSubmit} className="space-y-3.5">
-            {/* Email Field */}
+            {/* Email / Faculty ID Field */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {currentConfig.name} Email ID
+                {role === 'faculty' ? 'Faculty ID or Email' : `${currentConfig.name} Email ID`}
               </label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                 <input
-                  type="email"
+                  type={role === 'faculty' ? 'text' : 'email'}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={currentConfig.email}
+                  placeholder={role === 'faculty' ? 'FAC2021001 or anirban.m@trackademy.edu' : currentConfig.email}
                   className={`w-full pl-10 pr-4 py-2.5 sm:py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 outline-none focus:bg-white focus:ring-4 transition-all font-roboto ${currentConfig.inputFocusClass}`}
                   required
                 />
@@ -226,18 +324,34 @@ export default function LoginPage({ initialRole = 'student', onLoginSuccess, onB
               </div>
             </div>
 
-            {/* Remember Me */}
-            <div className="flex items-center gap-2 pt-0.5">
-              <input
-                type="checkbox"
-                id="rememberMe"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
-              />
-              <label htmlFor="rememberMe" className="text-xs text-slate-600 cursor-pointer select-none font-roboto">
-                Keep me signed in on this device
-              </label>
+            {/* Remember Me & Forgot Password */}
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="rememberMe"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
+                />
+                <label htmlFor="rememberMe" className="text-xs text-slate-600 cursor-pointer select-none font-roboto">
+                  Keep me signed in on this device
+                </label>
+              </div>
+              {role === 'faculty' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetIdentifier(email);
+                    setResetStatus(null);
+                    setResetCodeSent('');
+                    setForgotOpen(true);
+                  }}
+                  className="text-xs font-bold text-[#7656f4] hover:underline cursor-pointer"
+                >
+                  Forgot Password?
+                </button>
+              )}
             </div>
 
             {/* Sign In Button */}
@@ -273,6 +387,110 @@ export default function LoginPage({ initialRole = 'student', onLoginSuccess, onB
           <span className="text-slate-400">All Portals Connected</span>
         </div>
       </footer>
+
+      {/* Faculty Forgot Password Modal */}
+      {forgotOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={() => setForgotOpen(false)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-base font-extrabold text-slate-900">
+                Faculty Password Recovery
+              </h3>
+              <button
+                type="button"
+                onClick={() => setForgotOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {resetStatus && (
+              <div
+                className={`p-3 rounded-xl border text-xs font-semibold flex items-start gap-2 ${
+                  resetStatus.type === 'success'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : resetStatus.type === 'info'
+                    ? 'bg-[#f0eaff] border-purple-200 text-[#6242e2]'
+                    : 'bg-red-50 border-red-200 text-red-700'
+                }`}
+              >
+                {resetStatus.type === 'success' ? (
+                  <CheckCircle2 size={15} className="shrink-0 mt-0.5" />
+                ) : (
+                  <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                )}
+                <span>{resetStatus.msg}</span>
+              </div>
+            )}
+
+            {!resetCodeSent ? (
+              <form onSubmit={handleRequestReset} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Faculty ID or Registered Email
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={resetIdentifier}
+                    onChange={(e) => setResetIdentifier(e.target.value)}
+                    placeholder="FAC2021001 or anirban.m@trackademy.edu"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-[#7656f4] focus:bg-white"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl bg-[#7656f4] hover:bg-[#6242e2] text-white text-xs sm:text-sm font-bold cursor-pointer"
+                >
+                  Generate Verification Code
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleCompleteReset} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    6-Digit Verification Code
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={resetCodeInput}
+                    onChange={(e) => setResetCodeInput(e.target.value)}
+                    placeholder="Enter 6-digit code"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono outline-none focus:border-[#7656f4] focus:bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    New Password (min 6 characters)
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={resetNewPass}
+                    onChange={(e) => setResetNewPass(e.target.value)}
+                    placeholder="Enter new password"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-[#7656f4] focus:bg-white"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl bg-[#7656f4] hover:bg-[#6242e2] text-white text-xs sm:text-sm font-bold cursor-pointer"
+                >
+                  Reset Password
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
     </div>
   );

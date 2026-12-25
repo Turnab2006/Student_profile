@@ -2,6 +2,7 @@ import {
   LayoutDashboard,
   Users,
   UserCheck,
+  Briefcase,
   BookOpen,
   Grid,
   ClipboardList,
@@ -21,6 +22,7 @@ const navSections = [
       { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
       { id: "students",  label: "Students",  icon: Users },
       { id: "mentors",   label: "Mentors",   icon: UserCheck },
+      { id: "faculty",   label: "Faculty",   icon: Briefcase },
     ],
   },
   {
@@ -76,15 +78,22 @@ export default function Sidebar({
     >
       {/* Brand Logo Header */}
       <div className="h-[65px] flex items-center justify-between border-b border-gray-100 px-6 shrink-0 bg-white">
-        <img
-          src="/logo.svg"
-          alt="Trackademy"
-          className="h-7 w-auto max-w-[170px] object-contain cursor-pointer select-none transition-all duration-200 hover:opacity-90 active:scale-[0.98]"
+        <div
+          className="flex items-center gap-2 cursor-pointer select-none transition-all duration-200 hover:opacity-90 active:scale-[0.98]"
           onClick={() => {
             if (onNavigate) onNavigate("dashboard");
             if (onClose) onClose();
           }}
-        />
+        >
+          <img
+            src="/logo.svg"
+            alt="Trackademy"
+            className="h-7 w-auto max-w-[140px] object-contain"
+          />
+          <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-[#eaf8f1] text-[#0da651] border border-emerald-200/70">
+            Admin
+          </span>
+        </div>
         <button
           type="button"
           onClick={onClose}
@@ -96,7 +105,7 @@ export default function Sidebar({
       </div>
 
       {/* Nav List with proportional spacing matching Student Portal */}
-      <nav className="flex-1 overflow-hidden px-3.5 py-3.5 space-y-4">
+      <nav className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-4">
         {navSections.map((section) => (
           <div key={section.label}>
             <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider px-3 mb-1.5 font-roboto select-none">

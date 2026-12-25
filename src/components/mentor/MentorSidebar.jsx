@@ -7,7 +7,6 @@ import {
   Megaphone,
   Bell,
   Settings,
-  Headset,
   LogOut,
   X,
 } from 'lucide-react';
@@ -122,15 +121,22 @@ export default function MentorSidebar({
     >
       {/* Brand Logo Header */}
       <div className="h-[65px] flex items-center justify-between border-b border-gray-100 px-6 shrink-0 bg-white">
-        <img
-          src="/logo.svg"
-          alt="Trackademy"
-          className="h-7 w-auto max-w-[170px] object-contain cursor-pointer select-none transition-all duration-200 hover:opacity-90 active:scale-[0.98]"
+        <div
+          className="flex items-center gap-2 cursor-pointer select-none transition-all duration-200 hover:opacity-90 active:scale-[0.98]"
           onClick={() => {
             if (onSelectTab) onSelectTab('dashboard');
             if (onClose) onClose();
           }}
-        />
+        >
+          <img
+            src="/logo.svg"
+            alt="Trackademy"
+            className="h-7 w-auto max-w-[140px] object-contain"
+          />
+          <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-[#f0eaff] text-[#7656f4] border border-purple-200/70">
+            Mentor
+          </span>
+        </div>
         <button
           type="button"
           onClick={onClose}

@@ -26,9 +26,13 @@ import Subjects from "./pages/admin/Subjects";
 import AddSubject from "./pages/admin/AddSubject";
 import Attendances from "./pages/admin/Attendances";
 import CreditPoints from "./pages/admin/CreditPoints";
+import FacultyManagement from "./pages/admin/FacultyManagement";
 
 // Mentor Site
 import MentorDashboard from "./pages/mentor/MentorDashboard";
+
+// Faculty Site
+import FacultyPortal from "./pages/faculty/FacultyPortal";
 
 // Student Site
 import StudentDashboard from "./pages/student/StudentDashboard";
@@ -48,6 +52,7 @@ function AdminLayout({ subjectsList, setSubjectsList, onLogout }) {
     mentors: "/admin/mentors",
     "mentor-details": "/admin/mentors/detail",
     "add-mentor": "/admin/mentors/add",
+    faculty: "/admin/faculty",
     semesters: "/admin/semesters",
     subjects: "/admin/subjects",
     "add-subject": "/admin/subjects/add",
@@ -69,6 +74,7 @@ function AdminLayout({ subjectsList, setSubjectsList, onLogout }) {
     if (path.includes("/admin/mentors/add")) return "add-mentor";
     if (path.includes("/admin/mentors/detail")) return "mentor-details";
     if (path.includes("/admin/mentors")) return "mentors";
+    if (path.includes("/admin/faculty")) return "faculty";
     if (path.includes("/admin/semesters")) return "semesters";
     if (path.includes("/admin/subjects/add")) return "add-subject";
     if (path.includes("/admin/subjects")) return "subjects";
@@ -107,6 +113,7 @@ function AdminLayout({ subjectsList, setSubjectsList, onLogout }) {
       case "mentors":         return <Mentors onNavigate={handleAdminNavigate} onOpenSidebar={handleOpenSidebar} />;
       case "mentor-details":  return <MentorDetails onNavigate={handleAdminNavigate} onOpenSidebar={handleOpenSidebar} />;
       case "add-mentor":      return <AddMentor onNavigate={handleAdminNavigate} onOpenSidebar={handleOpenSidebar} />;
+      case "faculty":         return <FacultyManagement onNavigate={handleAdminNavigate} onOpenSidebar={handleOpenSidebar} />;
       case "notices":         return <Notices onNavigate={handleAdminNavigate} onOpenSidebar={handleOpenSidebar} />;
       case "add-notice":      return <AddNotice onNavigate={handleAdminNavigate} onOpenSidebar={handleOpenSidebar} />;
       case "activities":      return <Activities onNavigate={handleAdminNavigate} onOpenSidebar={handleOpenSidebar} />;
@@ -149,15 +156,6 @@ function AdminLayout({ subjectsList, setSubjectsList, onLogout }) {
 }
 
 export default function App() {
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem("trackademy_user");
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-
   const navigate = useNavigate();
   const location = useLocation();
   const [subjectsList, setSubjectsList] = useState([]);
@@ -176,6 +174,7 @@ export default function App() {
             mentors: "/admin/mentors",
             "mentor-details": "/admin/mentors/detail",
             "add-mentor": "/admin/mentors/add",
+            faculty: "/admin/faculty",
             semesters: "/admin/semesters",
             subjects: "/admin/subjects",
             "add-subject": "/admin/subjects/add",
@@ -211,6 +210,7 @@ export default function App() {
             onPortalSelect={(portalRole) => {
               if (portalRole === "admin") navigate("/admin/dashboard");
               else if (portalRole === "mentor") navigate("/mentor/dashboard");
+              else if (portalRole === "faculty") navigate("/faculty/dashboard");
               else if (portalRole === "student") navigate("/student/dashboard");
               else navigate(`/${portalRole}`);
             }}
@@ -221,6 +221,8 @@ export default function App() {
                 navigate("/admin/dashboard");
               } else if (targetView === "mentor") {
                 navigate("/mentor/dashboard");
+              } else if (targetView === "faculty") {
+                navigate("/faculty/dashboard");
               } else if (targetView === "student") {
                 navigate("/student/dashboard");
               } else {
@@ -240,6 +242,7 @@ export default function App() {
             onLoginSuccess={(selectedRole) => {
               if (selectedRole === "admin") navigate("/admin/dashboard");
               else if (selectedRole === "mentor") navigate("/mentor/dashboard");
+              else if (selectedRole === "faculty") navigate("/faculty/dashboard");
               else if (selectedRole === "student") navigate("/student/dashboard");
             }}
             onBackToLanding={() => navigate("/")}
@@ -251,12 +254,16 @@ export default function App() {
       <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
       <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
       <Route path="/mentor" element={<Navigate to="/mentor/dashboard" replace />} />
+      <Route path="/faculty" element={<Navigate to="/faculty/dashboard" replace />} />
 
       {/* 3. Student Portal & Sub-Routes */}
       <Route path="/student/*" element={<StudentDashboard onLogout={() => navigate("/")} />} />
 
       {/* 4. Mentor Portal & Sub-Routes */}
       <Route path="/mentor/*" element={<MentorDashboard onLogout={() => navigate("/")} />} />
+
+      {/* 5. Faculty Portal & Sub-Routes */}
+      <Route path="/faculty/*" element={<FacultyPortal onLogout={() => navigate("/login?role=faculty")} />} />
 
       {/* 5. Admin Portal & Sub-Routes */}
       <Route
