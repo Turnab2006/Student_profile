@@ -278,7 +278,15 @@ export function Hero({
                 <div className="hero-content">
                     <div className="hero-text">
                         <div className="tag">
-                            <span>😊</span> All-in-One Educational Platform
+                            <span className="tag-icon" aria-hidden="true">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M12 3l1.9 4.8L19 9.7l-4.2 3.1 1.4 5.2-4.2-2.8-4.2 2.8 1.4-5.2L5 9.7l5.1-1.9L12 3z" />
+                                </svg>
+                            </span>
+                            <span className="tag-text">
+                                <strong className="tag-accent">All-in-One</strong> Educational Platform
+                            </span>
+                            <span className="tag-dot" aria-hidden="true" />
                         </div>
                         <h2>
                             One Platform.<br />Three Portals.<br />
