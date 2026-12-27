@@ -10,7 +10,7 @@ import FacultyStudents from "./FacultyStudents";
 import FacultyTakeAttendance from "./FacultyTakeAttendance";
 import FacultyAttendanceHistory from "./FacultyAttendanceHistory";
 import FacultyAttendanceReports from "./FacultyAttendanceReports";
-import FacultySettings from "./FacultySettings";
+import MentorSettings from "../mentor/MentorSettings";
 import MentorSupport from "../mentor/MentorSupport";
 import {
   getCurrentFacultySession,
@@ -221,11 +221,7 @@ export default function FacultyPortal({ onLogout }) {
             />
           )}
           {activeTab === "settings" && (
-            <FacultySettings
-              faculty={faculty}
-              initialTab={location.pathname.includes("/faculty/change-password") ? "security" : "profile"}
-              onFacultyUpdated={(updated) => setFaculty(updated)}
-            />
+            <MentorSettings onNavigate={handleSelectTab} />
           )}
           {activeTab === "support" && (
             <MentorSupport onNavigate={handleSelectTab} />
